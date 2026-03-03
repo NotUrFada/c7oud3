@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Add these to your target's Info.plist (or use the Info tab in Xcode) -->
+<plist version="1.0">
+<dict>
+	<!-- URL scheme for Shortcuts: cloudy://clear?app=Mail -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.cloudy.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>cloudy</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Optional: alternate app icon when you have clouds (add asset "CloudyIcon") -->
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>CloudyIcon</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>CloudyIcon</string>
+				</array>
+				<key>UIPrerenderedIcon</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cloudy — Notification-Cloud</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Quicksand:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-top: #CBD4F0;
+            --bg-bottom: #F2D5CC;
+            --cloud-white: #FFFFFF;
+            --text-main: #5A6B85;
+            --text-light: #8E9BB0;
+            --glass: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --shadow-soft: 0 10px 30px rgba(100, 110, 140, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(180deg, var(--bg-top) 0%, #E0D8E5 50%, var(--bg-bottom) 100%);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 2rem 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding-top: 2rem;
+            animation: fadeInDown 1.2s ease-out;
+        }
+
+        h1 {
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 3rem;
+            margin: 0;
+            color: #fff;
+            text-shadow: 0 4px 12px rgba(150, 150, 200, 0.2);
+            letter-spacing: -0.02em;
+        }
+
+        .forecast-sub {
+            font-size: 1.1rem;
+            color: #fff;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+
+        .weather-card {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow-soft);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .weather-status {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .weather-desc {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.8);
+            line-height: 1.4;
+        }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem 1rem;
+            flex-grow: 1;
+            align-content: start;
+        }
+
+        .app-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .app-item:active {
+            transform: scale(0.9);
+        }
+
+        .app-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            margin-bottom: 8px;
+            position: relative;
+            overflow: visible;
+        }
+
+        .icon-glyph {
+            width: 24px;
+            height: 24px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 6px;
+        }
+
+        .app-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* Cloud badge: replaces red notification bubbles. Angrier/older = larger & hazier */
+        .cloud-badge {
+            position: absolute;
+            background: #fff;
+            top: -5px;
+            right: -5px;
+            pointer-events: none;
+            filter: blur(0.5px);
+            box-shadow: 0 4px 8px rgba(180, 190, 210, 0.3);
+            z-index: 10;
+            transition: all 0.5s ease;
+        }
+
+        .cloud-shape-1 { border-radius: 50% 60% 40% 70% / 60% 50% 70% 40%; }
+        .cloud-shape-2 { border-radius: 70% 30% 60% 40% / 40% 60% 30% 70%; }
+        .cloud-shape-3 { border-radius: 40% 60% 70% 30% / 50% 60% 30% 60%; }
+
+        /* Size = notification "anger" / age: more = bigger, hazier cloud */
+        .size-s { width: 16px; height: 16px; top: -2px; right: -2px; opacity: 0.95; }
+        .size-m { width: 28px; height: 26px; top: -8px; right: -8px; opacity: 0.85; filter: blur(1px); }
+        .size-l { width: 45px; height: 40px; top: -12px; right: -12px; opacity: 0.78; filter: blur(2px); }
+        .size-xl { width: 70px; height: 65px; top: -20px; right: -20px; opacity: 0.68; filter: blur(4px); }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.05) translateY(-2px); }
+        }
+
+        .cloud-badge { animation: breathe 4s ease-in-out infinite; }
+        .delay-1 { animation-delay: 0.5s; }
+        .delay-2 { animation-delay: 1s; }
+        .delay-3 { animation-delay: 1.5s; }
+
+        .control-panel {
+            background: #fff;
+            border-radius: 30px 30px 0 0;
+            padding: 2rem;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.05);
+            transform: translateY(70%);
+            transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .control-panel:hover, .control-panel.active {
+            transform: translateY(0);
+        }
+
+        .drag-handle {
+            width: 40px;
+            height: 4px;
+            background: #E0E0E0;
+            border-radius: 2px;
+            margin: 0 auto 1.5rem auto;
+        }
+
+        .setting-row {
+            margin-bottom: 1.5rem;
+        }
+
+        .setting-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #B8C6DB;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #F0F2F5;
+            border-radius: 2px;
+        }
+
+        .bg-cloud {
+            position: absolute;
+            background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-cloud" style="width: 300px; height: 300px; top: -50px; left: -100px; filter: blur(40px);"></div>
+    <div class="bg-cloud" style="width: 400px; height: 400px; bottom: -100px; right: -100px; filter: blur(50px); background: radial-gradient(circle, rgba(242, 213, 204, 0.4) 0%, rgba(255,255,255,0) 70%);"></div>
+
+    <div class="app-container">
+        <header>
+            <h1>Cloudy</h1>
+            <div class="forecast-sub">Your phone doesn't scream. It just gets a little cloudy.</div>
+        </header>
+
+        <div class="weather-card">
+            <div class="weather-status">Mostly Cloudy</div>
+            <div class="weather-desc">
+                High accumulation in the social sector.<br>
+                Visibility is low, but clearing up when you tap in.
+            </div>
+        </div>
+
+        <div class="app-grid">
+            <div class="app-item" data-app="Mail" data-level="l">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#E8EAF6"></div>
+                    <div class="cloud-badge cloud-shape-1 size-l delay-1"></div>
+                    <div class="cloud-badge cloud-shape-2 size-m delay-2" style="top: -15px; left: -5px;"></div>
+                </div>
+                <div class="app-name">Mail</div>
+            </div>
+
+            <div class="app-item" data-app="Chat" data-level="m">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#E3F2FD"></div>
+                    <div class="cloud-badge cloud-shape-2 size-m delay-2"></div>
+                </div>
+                <div class="app-name">Chat</div>
+            </div>
+
+            <div class="app-item" data-app="Photos">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#F3E5F5"></div>
+                </div>
+                <div class="app-name">Photos</div>
+            </div>
+
+            <div class="app-item" data-app="Social" data-level="xl">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#E1F5FE"></div>
+                    <div class="cloud-badge cloud-shape-3 size-xl delay-3"></div>
+                </div>
+                <div class="app-name">Social</div>
+            </div>
+
+            <div class="app-item" data-app="Dates" data-level="s">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#FFF3E0"></div>
+                    <div class="cloud-badge cloud-shape-1 size-s"></div>
+                </div>
+                <div class="app-name">Dates</div>
+            </div>
+
+            <div class="app-item" data-app="Tunes">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#FFEBEE"></div>
+                </div>
+                <div class="app-name">Tunes</div>
+            </div>
+
+            <div class="app-item" data-app="Maps">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#E0F2F1"></div>
+                </div>
+                <div class="app-name">Maps</div>
+            </div>
+
+            <div class="app-item" data-app="Web" data-level="s">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#FBE9E7"></div>
+                    <div class="cloud-badge cloud-shape-2 size-s delay-1"></div>
+                </div>
+                <div class="app-name">Web</div>
+            </div>
+
+            <div class="app-item" data-app="Notes">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#F1F8E9"></div>
+                </div>
+                <div class="app-name">Notes</div>
+            </div>
+
+            <div class="app-item" data-app="Health" data-level="l">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#FFEBEE"></div>
+                    <div class="cloud-badge cloud-shape-3 size-l delay-2"></div>
+                </div>
+                <div class="app-name">Health</div>
+            </div>
+
+            <div class="app-item" data-app="Pay">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#ECEFF1"></div>
+                </div>
+                <div class="app-name">Pay</div>
+            </div>
+
+            <div class="app-item" data-app="System">
+                <div class="app-icon">
+                    <div class="icon-glyph" style="background:#FAFAFA"></div>
+                </div>
+                <div class="app-name">System</div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="drag-handle"></div>
+            <div class="setting-row">
+                <div class="setting-label">
+                    <span>Cloud Density</span>
+                    <span style="font-weight:400; color:var(--text-light)">Soft</span>
+                </div>
+                <input type="range" min="1" max="100" value="30" id="density">
+            </div>
+            <div class="setting-row">
+                <div class="setting-label">
+                    <span>Haze Blur</span>
+                    <span style="font-weight:400; color:var(--text-light)">High</span>
+                </div>
+                <input type="range" min="1" max="100" value="80" id="haze">
+            </div>
+            <div style="text-align: center; margin-top: 2rem; font-size: 0.8rem; color: var(--text-light);">
+                "Your sky is clearing up nicely today."
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const statusEl = document.querySelector('.weather-status');
+        const descEl = document.querySelector('.weather-desc');
+        const apps = document.querySelectorAll('.app-item');
+        const totalWithClouds = document.querySelectorAll('.cloud-badge').length;
+
+        function updateForecast(cleared) {
+            const remaining = document.querySelectorAll('.cloud-badge').length;
+            if (remaining === 0) {
+                statusEl.textContent = 'Clear Skies';
+                descEl.innerHTML = 'No red bubbles. No anxiety.<br>Just a calm, clear screen.';
+                return;
+            }
+            if (cleared) {
+                statusEl.textContent = 'Clearing Up';
+                descEl.innerHTML = 'Visibility is improving.<br>The atmosphere is calm.';
+            }
+        }
+
+        apps.forEach(app => {
+            app.addEventListener('click', function () {
+                const clouds = this.querySelectorAll('.cloud-badge');
+                if (clouds.length > 0) {
+                    clouds.forEach(cloud => {
+                        cloud.style.transform = 'scale(1.5)';
+                        cloud.style.opacity = '0';
+                        cloud.style.filter = 'blur(10px)';
+                    });
+                    setTimeout(() => {
+                        clouds.forEach(c => c.remove());
+                        updateForecast(true);
+                    }, 500);
+                }
+            });
+        });
+
+        const panel = document.querySelector('.control-panel');
+        panel.addEventListener('click', () => panel.classList.toggle('active'));
+    </script>
+
+</body>
+</html>
